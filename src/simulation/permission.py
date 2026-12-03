@@ -248,3 +248,103 @@ def update_permissions(
     )
 
 
+def evaluate_multi_bottleneck(
+    agent,
+    passport: dict,
+    thresholds: dict | None = None,
+) -> dict:
+    """
+    Multi方式のTrust条件達成状況を評価する。
+    
+    権限の付与処理は行わず、各条件を満たしているかだけを返す
+    """
+
+    if thresholds is None:
+        thresholds = TRUST_THRESHOLDS["Multi"]
+
+    # Vote権の条件
+    pt_ok = (
+        passport["participation"]
+        >= thresholds["vote_pt"]
+    )
+    ct_ok = (
+        passport["contribution"]
+        >= thresholds["vote_ct"]
+    )
+
+    # Proposal権の条件
+    rt_ok = (
+        passport["reliability"]
+        >= thresholds["proposal_rt"]
+    )
+    gt_ok = (
+        passport["governance"]
+        >= thresholds["passport_gt"]
+    )
+
+    return {
+        "agent_id": passport["agent_id"],
+        "step": passport["step"],
+
+        "pt_ok": pt_ok,
+        "ct_ok": ct_ok,
+        "vote_and_ok": pt_ok and ct_ok,
+
+        "rt_ok": rt_ok,
+        "gt_ok": gt_ok,
+        "proposal_and_ok": rt_ok and gt_ok,
+
+        "chat_permission": agent.chat_permission,
+        "vote_permission": agent.vote_permission,
+        "proposal_permission": agent.proposal_permission,
+    }
+
+def summarize_multi_bottleneck(
+    records: list[dict],
+) -> dict:
+    """
+    1seed分のMulti方式の条件達成人数を集計する。
+    recordsには同一評価時の各Agentの結果を渡す。
+    """
+
+    return {
+        "agent_count": len(records),
+
+        "pt_pass": sum(r["pt_ok"] for r in records),
+        "ct_pass": sum(r["ct_ok"] for r in records),
+        "vote_and_pass": sum(
+            r["vote_and_ok"] for r in records
+        ),
+        "pt_only": sum(
+            r["pt_ok"] and not r["ct_ok"]
+            for r in records
+        ),
+        "ct_only": sum(
+            r["ct_ok"] and not r["pt_ok"]
+            for r in records
+        ),
+
+        "rt_pass": sum(r["rt_ok"] for r in records),
+        "gt_pass": sum(r["gt_ok"] for r in records),
+        "proposal_and_pass": sum(
+            r["proposal_and_ok"] for r in records
+        ),
+        "rt_only": sum(
+            r["rt_ok"] and not r["gt_ok"]
+            for r in records
+        ),
+        "gt_only": sum(
+            r["gt_ok"] and not r["rt_ok"]
+            for r in records
+        ),
+
+        "chat_permission_count": sum(
+            r["chat_permission"] for r in records
+        ),
+        "vote_permission_count": sum(
+            r["vote_permission"] for r in records
+        ),
+        "proposal_permission_count": sum(
+            r["proposal_permission"] for r in records
+        ),
+    }

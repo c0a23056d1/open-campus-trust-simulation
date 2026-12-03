@@ -103,7 +103,6 @@ TASK_TYPES = [
     },
 ]
 
-# 将来の拡張候補
 FUTURE_TASK_TYPES = [
     {
         "name": "投票してみよう",

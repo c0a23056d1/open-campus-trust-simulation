@@ -29,6 +29,11 @@ from src.simulation.simulator import (
 
 from collections import Counter
 
+from src.evaluation.multi_bottleneck import (
+    analyze_multi_bottleneck,
+    save_multi_bottleneck_csv,
+)
+
 # PERMISSION_METHOD = "Stamp"
 # PERMISSION_METHOD = "PT"
 # PERMISSION_METHOD = "CT"
@@ -93,6 +98,61 @@ def main():
             return_proposal_results=True,
         )
     )
+
+
+    # ==========================================
+    # Multi方式 ボトルネック分析
+    # ==========================================
+    if PERMISSION_METHOD == "Multi":
+
+        bottleneck_result = analyze_multi_bottleneck(
+            passport_history=passport_history,
+            activity_logs=activity_logs,
+        )
+
+        # 実際のAgent権限取得者数と照合
+        actual_vote_count = sum(
+            agent.vote_permission for agent in agents
+        )
+        actual_proposal_count = sum(
+            agent.proposal_permission for agent in agents
+        )
+
+        assert (
+            bottleneck_result["vote_unlocked_count"]
+            == actual_vote_count
+        ), "Vote権取得者数が一致しません"
+
+        assert (
+            bottleneck_result["proposal_unlocked_count"]
+            == actual_proposal_count
+        ), "Proposal権取得者数が一致しません"
+
+        bottleneck_result = {
+            "seed": RANDOM_SEED,
+            **bottleneck_result,
+        }
+
+        output_path = (
+            "results/evaluation/"
+            "multi_bottleneck_results.csv"
+        )
+
+        save_multi_bottleneck_csv(
+            results=[bottleneck_result],
+            output_path=output_path,
+        )
+
+        print()
+        print("---- Multi Bottleneck Analysis ----")
+
+        for key, value in bottleneck_result.items():
+            print(f"{key}: {value}")
+
+        print(
+            f"ボトルネック分析結果を{output_path}に保存しました"
+        )
+
 
     # ==========================================
     # 結果表示

@@ -53,6 +53,8 @@ def run_one_seed(seed: int) -> dict:
 
     thresholds = TRUST_THRESHOLDS["Multi"].copy()
 
+    random.seed(seed)
+
     # ======================================
     # Open Campus Phase
     # ======================================
